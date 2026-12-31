@@ -8,12 +8,20 @@ export type NavRoute =
   | "revision"
   | "settings";
 
-export type ThemeId = "morning-studio" | "midnight-focus";
-export type AccentId = "default" | "sage" | "violet" | "cobalt" | "amber" | "rose";
+export type AppearanceMode = "light" | "dark" | "system";
+export type PaletteId =
+  | "sage-garden"
+  | "midnight-focus"
+  | "lavender-dream"
+  | "ocean-breeze"
+  | "peach-bloom"
+  | "monochrome"
+  | "midnight-blue";
 
 export interface UserSettings {
-  theme: ThemeId;
-  accent: AccentId;
+  appearanceMode: AppearanceMode;
+  palette: PaletteId;
+  customAccent: string | null;
   sidebarCollapsed: boolean;
   reducedMotion: boolean;
   userName: string;

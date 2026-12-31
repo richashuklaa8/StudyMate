@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useStudy } from "../context/StudyContext";
+import { getPaletteById } from "../theme/palettes";
 import type { NavRoute } from "../types/studymate";
 import { CommandSearchModal } from "./CommandSearchModal";
 
@@ -34,6 +35,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     activeRoute,
     setActiveRoute,
     settings,
+    resolvedMode,
     updateSettings,
     toggleTheme,
     backendStatus,
@@ -44,6 +46,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     revisionItems,
     quizAttempts,
   } = useStudy();
+
+  const activePalette = getPaletteById(settings.palette);
+  const modeDisplayLabel =
+    settings.appearanceMode === "system"
+      ? `${activePalette.name} · Auto (${resolvedMode === "dark" ? "Dark" : "Light"})`
+      : `${activePalette.name} · ${resolvedMode === "dark" ? "Dark" : "Light"}`;
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -192,18 +200,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 >
                   {settings.userName || "Student"}
                 </div>
-                <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
-                  {settings.theme === "morning-studio" ? "Morning Studio" : "Midnight Focus"}
+                <div style={{ fontSize: 11, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {modeDisplayLabel}
                 </div>
               </div>
               <button
                 type="button"
                 className="icon-btn"
                 onClick={toggleTheme}
-                aria-label="Toggle theme"
-                title="Switch theme"
+                aria-label={resolvedMode === "light" ? "Switch to dark mode" : "Switch to light mode"}
+                title={resolvedMode === "light" ? "Switch to dark mode" : "Switch to light mode"}
               >
-                {settings.theme === "morning-studio" ? <Moon size={16} /> : <Sun size={16} />}
+                {resolvedMode === "light" ? <Moon size={16} /> : <Sun size={16} />}
               </button>
             </div>
           ) : (
@@ -212,10 +220,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="icon-btn"
               style={{ margin: "0 auto" }}
               onClick={toggleTheme}
-              aria-label="Toggle theme"
-              title="Switch theme"
+              aria-label={resolvedMode === "light" ? "Switch to dark mode" : "Switch to light mode"}
+              title={resolvedMode === "light" ? "Switch to dark mode" : "Switch to light mode"}
             >
-              {settings.theme === "morning-studio" ? <Moon size={17} /> : <Sun size={17} />}
+              {resolvedMode === "light" ? <Moon size={17} /> : <Sun size={17} />}
             </button>
           )}
         </div>
@@ -281,14 +289,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               className="icon-btn"
               onClick={toggleTheme}
-              aria-label="Toggle Morning Studio / Midnight Focus theme"
+              aria-label={resolvedMode === "light" ? "Switch to dark mode" : "Switch to light mode"}
               title={
-                settings.theme === "morning-studio"
-                  ? "Switch to Midnight Focus"
-                  : "Switch to Morning Studio"
+                resolvedMode === "light"
+                  ? "Switch to dark mode"
+                  : "Switch to light mode"
               }
             >
-              {settings.theme === "morning-studio" ? <Moon size={17} /> : <Sun size={17} />}
+              {resolvedMode === "light" ? <Moon size={17} /> : <Sun size={17} />}
             </button>
           </div>
         </header>

@@ -2,10 +2,10 @@
 
 StudyMate 2.0 transforms PDF study notes into an interactive learning workspace powered by React, TypeScript, Vite, Python Flask, PyPDF, and Google Gemini.
 
-## Themes
-- **Morning Studio (Light):** Warm ivory backgrounds, soft white surfaces, muted sage green accents.
-- **Midnight Focus (Dark):** Deep charcoal backgrounds, midnight navy surfaces, muted violet and blue accents.
-- **Custom Accent Colours:** Theme Default, Sage, Violet, Cobalt, Amber, and Rose, persisted in `localStorage`.
+## Appearance Studio & Themes
+- **Default Identity — Monochrome (System Mode):** Minimal, distraction-free layered neutrals (soft greys, white cards, charcoal typography, and restrained black accents in Light mode; near-black, charcoal, layered dark grey surfaces, and restrained white accents in Dark mode), following OS preference automatically for new users while preserving existing users' saved preferences.
+- **Built-in Palettes:** **Monochrome** *(Default)*, **Sage Garden** *(Morning Studio)*, **Midnight Focus**, **Lavender Dream**, **Ocean Breeze**, **Peach Bloom**, and **Midnight Blue**.
+- **Modes & Custom Accent:** Light, Dark, and System modes (live OS tracking) plus a WCAG 2.2 AA contrast-tuned custom accent picker persisted in `localStorage` without flash on initial load.
 
 ## Core Modules
 1. **Home Dashboard:** Real activity overview, continue learning, recent documents/notes, and quick launch actions.

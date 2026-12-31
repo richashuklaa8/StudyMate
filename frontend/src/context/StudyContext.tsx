@@ -1,6 +1,8 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { checkBackendHealth } from "../api/client";
-import { createId, studyRepo } from "../storage/repository";
+import { createId, DEFAULT_SETTINGS, studyRepo } from "../storage/repository";
+import type { DerivedAccentTokens, ResolvedMode } from "../theme/colorUtils";
+import { applyAppearanceToDocument, getSystemPrefersDark } from "../theme/themeEngine";
 import type {
   BackendCapabilities,
   DocumentCollection,
@@ -22,7 +24,10 @@ interface StudyContextValue {
   activeRoute: NavRoute;
   setActiveRoute: (route: NavRoute) => void;
   settings: UserSettings;
+  resolvedMode: ResolvedMode;
+  derivedAccent: DerivedAccentTokens | null;
   updateSettings: (patch: Partial<UserSettings>) => void;
+  resetAppearance: () => void;
   toggleTheme: () => void;
 
   backendStatus: BackendCapabilities | null;
@@ -88,6 +93,7 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [activeRoute, setActiveRoute] = useState<NavRoute>("home");
   const [settings, setSettings] = useState<UserSettings>(() => studyRepo.loadSettings());
+  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() => getSystemPrefersDark());
 
   const [backendStatus, setBackendStatus] = useState<BackendCapabilities | null>(null);
   const [checkingBackend, setCheckingBackend] = useState(false);
@@ -108,12 +114,29 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
   const [activeDeckId, setActiveDeckId] = useState<string | null>(null);
   const [activeQuizId, setActiveQuizId] = useState<string | null>(null);
 
-  // Sync theme, accent, and reduced-motion attributes on <html>
+  // Listen for OS color-scheme changes so System mode updates live
   useEffect(() => {
-    const root = document.documentElement;
-    root.dataset.theme = settings.theme;
-    root.dataset.accent = settings.accent;
-    root.dataset.reducedMotion = settings.reducedMotion ? "true" : "false";
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = (event: MediaQueryListEvent) => {
+      setSystemPrefersDark(event.matches);
+    };
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
+
+  // Apply and persist theme tokens whenever settings or OS scheme changes
+  const appliedAppearance = useMemo(
+    () =>
+      applyAppearanceToDocument(
+        settings,
+        typeof document !== "undefined" ? document.documentElement : null,
+        systemPrefersDark
+      ),
+    [settings, systemPrefersDark]
+  );
+
+  useEffect(() => {
     studyRepo.saveSettings(settings);
   }, [settings]);
 
@@ -202,11 +225,28 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
     setSettings((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  const toggleTheme = useCallback(() => {
+  const resetAppearance = useCallback(() => {
     setSettings((prev) => ({
       ...prev,
-      theme: prev.theme === "morning-studio" ? "midnight-focus" : "morning-studio",
+      appearanceMode: DEFAULT_SETTINGS.appearanceMode,
+      palette: DEFAULT_SETTINGS.palette,
+      customAccent: DEFAULT_SETTINGS.customAccent,
     }));
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setSettings((prev) => {
+      const currentResolved =
+        prev.appearanceMode === "system"
+          ? getSystemPrefersDark()
+            ? "dark"
+            : "light"
+          : prev.appearanceMode;
+      return {
+        ...prev,
+        appearanceMode: currentResolved === "light" ? "dark" : "light",
+      };
+    });
   }, []);
 
   const logSession = useCallback(async (session: Omit<StudySession, "id" | "timestamp">) => {
@@ -514,7 +554,10 @@ export function StudyProvider({ children }: { children: React.ReactNode }) {
         activeRoute,
         setActiveRoute,
         settings,
+        resolvedMode: appliedAppearance.resolvedMode,
+        derivedAccent: appliedAppearance.derivedAccent,
         updateSettings,
+        resetAppearance,
         toggleTheme,
         backendStatus,
         checkingBackend,

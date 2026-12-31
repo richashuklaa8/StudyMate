@@ -45,7 +45,7 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent-primary);
+  outline: 2px solid var(--focus-ring, var(--accent-primary));
   outline-offset: 2px;
 }
 
@@ -78,7 +78,7 @@ a {
 .sidebar {
   width: var(--sidebar-width);
   flex-shrink: 0;
-  background: var(--bg-subtle);
+  background: var(--bg-sidebar, var(--bg-subtle));
   border-right: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
@@ -481,7 +481,7 @@ a {
 .select:focus,
 .textarea:focus {
   outline: none;
-  border-color: var(--accent-primary);
+  border-color: var(--focus-ring, var(--accent-primary));
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
@@ -807,6 +807,27 @@ a {
     max-width: 100%;
     white-space: normal;
     text-align: center;
+  }
+}
+
+/* Appearance Studio responsive grids */
+.appearance-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--space-3);
+}
+
+.appearance-palette-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-3);
+}
+
+@media (max-width: 768px) {
+  .appearance-mode-grid,
+  .appearance-palette-grid,
+  .appearance-preview-shell {
+    grid-template-columns: 1fr !important;
   }
 }
 

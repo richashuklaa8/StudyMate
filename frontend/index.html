@@ -1,9 +1,52 @@
 <!doctype html>
-<html lang="en" data-theme="morning-studio" data-accent="default">
+<html lang="en" data-palette="monochrome" data-mode="light" data-appearance-mode="system">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>StudyMate 2.0 — AI Learning Workspace</title>
+    <script>
+      (function () {
+        try {
+          var root = document.documentElement;
+          var rawSettings = window.localStorage.getItem("studymate_settings_v2");
+          var settings = rawSettings ? JSON.parse(rawSettings) : {};
+          var modePref =
+            settings.appearanceMode ||
+            (settings.theme === "midnight-focus"
+              ? "dark"
+              : settings.theme === "morning-studio"
+              ? "light"
+              : "system");
+          var prefersDark =
+            window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var resolvedMode = modePref === "system" ? (prefersDark ? "dark" : "light") : modePref;
+          var palette =
+            settings.palette ||
+            (settings.theme === "midnight-focus"
+              ? "midnight-focus"
+              : settings.theme === "morning-studio"
+              ? "sage-garden"
+              : "monochrome");
+
+          root.dataset.palette = palette;
+          root.dataset.mode = resolvedMode;
+          root.dataset.appearanceMode = modePref;
+          root.dataset.reducedMotion = settings.reducedMotion ? "true" : "false";
+          root.style.colorScheme = resolvedMode;
+
+          var rawCache = window.localStorage.getItem("studymate_theme_cache_v1");
+          if (rawCache) {
+            var cache = JSON.parse(rawCache);
+            if (cache && cache.palette === palette && cache.mode === resolvedMode && cache.vars) {
+              var keys = Object.keys(cache.vars);
+              for (var i = 0; i < keys.length; i++) {
+                root.style.setProperty(keys[i], cache.vars[keys[i]]);
+              }
+            }
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

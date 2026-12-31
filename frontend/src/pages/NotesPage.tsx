@@ -366,7 +366,9 @@ export function NotesPage() {
                 }}
                 placeholder="Note title..."
                 style={{
-                  flex: "1 1 240px",
+                  flex: "1 1 200px",
+                  minWidth: 0,
+                  width: "100%",
                   border: "none",
                   background: "transparent",
                   fontSize: "var(--text-xl)",

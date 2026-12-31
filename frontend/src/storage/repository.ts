@@ -1,3 +1,5 @@
+import { DEFAULT_APPEARANCE_MODE, DEFAULT_PALETTE_ID } from "../theme/palettes";
+import { migrateAppearanceSettings } from "../theme/themeEngine";
 import type {
   DocumentCollection,
   Flashcard,
@@ -15,11 +17,12 @@ import type {
 
 export const DEFAULT_PRODUCTION_API_URL = "https://studymate-05kf.onrender.com";
 
-const SETTINGS_KEY = "studymate_settings_v2";
+export const SETTINGS_KEY = "studymate_settings_v2";
 
 export const DEFAULT_SETTINGS: UserSettings = {
-  theme: "morning-studio",
-  accent: "default",
+  appearanceMode: DEFAULT_APPEARANCE_MODE,
+  palette: DEFAULT_PALETTE_ID,
+  customAccent: null,
   sidebarCollapsed: false,
   reducedMotion: false,
   userName: "Student",
@@ -68,8 +71,13 @@ class LocalWorkspaceRepository {
     try {
       const raw = window.localStorage.getItem(SETTINGS_KEY);
       if (!raw) return { ...DEFAULT_SETTINGS };
-      const parsed = JSON.parse(raw) as Partial<UserSettings>;
-      return { ...DEFAULT_SETTINGS, ...parsed };
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      const migratedAppearance = migrateAppearanceSettings(parsed);
+      return {
+        ...DEFAULT_SETTINGS,
+        ...(parsed as Partial<UserSettings>),
+        ...migratedAppearance,
+      };
     } catch {
       return { ...DEFAULT_SETTINGS };
     }

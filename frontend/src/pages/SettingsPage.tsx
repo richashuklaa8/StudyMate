@@ -1,29 +1,17 @@
 import { useState } from "react";
 import {
-  Check,
   Download,
   Loader2,
-  Moon,
   RefreshCw,
   Server,
-  Sun,
   Trash2,
 } from "lucide-react";
+import { AppearanceStudio } from "../components/AppearanceStudio";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { useStudy } from "../context/StudyContext";
 import { useToast } from "../context/ToastContext";
 import { DEFAULT_PRODUCTION_API_URL, studyRepo } from "../storage/repository";
-import type { AccentId, ThemeId } from "../types/studymate";
 import { downloadTextFile } from "../utils/format";
-
-const ACCENT_OPTIONS: { id: AccentId; label: string; lightSwatch: string; darkSwatch: string }[] = [
-  { id: "default", label: "Theme Default", lightSwatch: "#4a7c59", darkSwatch: "#8b7cf6" },
-  { id: "sage", label: "Sage Green", lightSwatch: "#4a7c59", darkSwatch: "#5ec489" },
-  { id: "violet", label: "Muted Violet", lightSwatch: "#6b5bd2", darkSwatch: "#8b7cf6" },
-  { id: "cobalt", label: "Focus Blue", lightSwatch: "#2d66d4", darkSwatch: "#60a5fa" },
-  { id: "amber", label: "Warm Amber", lightSwatch: "#a9631d", darkSwatch: "#f5b041" },
-  { id: "rose", label: "Editorial Rose", lightSwatch: "#b54861", darkSwatch: "#f47292" },
-];
 
 export function SettingsPage() {
   const {
@@ -68,12 +56,8 @@ export function SettingsPage() {
     pushToast({ title: "Workspace exported", description: "Downloaded JSON backup.", tone: "success" });
   };
 
-  const selectTheme = (theme: ThemeId) => {
-    updateSettings({ theme });
-  };
-
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-6)", maxWidth: 920 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-6)", maxWidth: 980 }}>
       <div className="page-header">
         <div>
           <h1 className="page-title">Settings</h1>
@@ -83,118 +67,8 @@ export function SettingsPage() {
         </div>
       </div>
 
-      {/* Theme Selection */}
-      <section className="surface-card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: 16 }}>
-        <div>
-          <h2 style={{ fontSize: "var(--text-md)", fontWeight: 600 }}>Theme Studio</h2>
-          <p style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)", marginTop: 2 }}>
-            Choose between Morning Studio and Midnight Focus. Your preference is saved automatically.
-          </p>
-        </div>
-
-        <div className="grid-2">
-          <button
-            type="button"
-            className="surface-card interactive"
-            onClick={() => selectTheme("morning-studio")}
-            style={{
-              padding: "var(--space-4)",
-              textAlign: "left",
-              cursor: "pointer",
-              borderWidth: settings.theme === "morning-studio" ? 2 : 1,
-              borderColor:
-                settings.theme === "morning-studio" ? "var(--accent-primary)" : "var(--border-default)",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600 }}>
-                <Sun size={16} />
-                <span>Morning Studio</span>
-              </div>
-              {settings.theme === "morning-studio" && (
-                <span className="pill pill-accent">
-                  <Check size={12} /> Active
-                </span>
-              )}
-            </div>
-            <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-              <span style={{ width: 28, height: 18, borderRadius: 4, background: "#f8f6f1", border: "1px solid #d7d2c8" }} />
-              <span style={{ width: 28, height: 18, borderRadius: 4, background: "#ffffff", border: "1px solid #d7d2c8" }} />
-              <span style={{ width: 28, height: 18, borderRadius: 4, background: "#4a7c59" }} />
-            </div>
-            <div style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>
-              Warm ivory canvas, soft white surfaces, and muted sage green accents.
-            </div>
-          </button>
-
-          <button
-            type="button"
-            className="surface-card interactive"
-            onClick={() => selectTheme("midnight-focus")}
-            style={{
-              padding: "var(--space-4)",
-              textAlign: "left",
-              cursor: "pointer",
-              borderWidth: settings.theme === "midnight-focus" ? 2 : 1,
-              borderColor:
-                settings.theme === "midnight-focus" ? "var(--accent-primary)" : "var(--border-default)",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600 }}>
-                <Moon size={16} />
-                <span>Midnight Focus</span>
-              </div>
-              {settings.theme === "midnight-focus" && (
-                <span className="pill pill-accent">
-                  <Check size={12} /> Active
-                </span>
-              )}
-            </div>
-            <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-              <span style={{ width: 28, height: 18, borderRadius: 4, background: "#0f1117", border: "1px solid #2b334a" }} />
-              <span style={{ width: 28, height: 18, borderRadius: 4, background: "#181d2a", border: "1px solid #2b334a" }} />
-              <span style={{ width: 28, height: 18, borderRadius: 4, background: "#8b7cf6" }} />
-            </div>
-            <div style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>
-              Deep charcoal canvas, midnight navy surfaces, and muted violet-blue accents.
-            </div>
-          </button>
-        </div>
-
-        {/* Accent Options */}
-        <div>
-          <div style={{ fontSize: "var(--text-sm)", fontWeight: 600, marginBottom: 10 }}>
-            Accent Colour
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {ACCENT_OPTIONS.map((opt) => {
-              const swatch =
-                settings.theme === "morning-studio" ? opt.lightSwatch : opt.darkSwatch;
-              const active = settings.accent === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  className={`btn btn-sm ${active ? "btn-primary" : "btn-secondary"}`}
-                  onClick={() => updateSettings({ accent: opt.id })}
-                >
-                  <span
-                    style={{
-                      width: 11,
-                      height: 11,
-                      borderRadius: "50%",
-                      background: swatch,
-                      border: "1px solid rgba(255,255,255,0.45)",
-                    }}
-                  />
-                  <span>{opt.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      {/* Appearance Studio */}
+      <AppearanceStudio />
 
       {/* Profile & Accessibility */}
       <section className="surface-card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: 16 }}>
