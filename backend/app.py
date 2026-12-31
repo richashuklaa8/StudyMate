@@ -1,4 +1,5 @@
 from collections import defaultdict, deque
+import logging
 import os
 import threading
 import time
@@ -12,6 +13,12 @@ from services.pdf_service import MAX_PDF_BYTES, PdfValidationError, validate_and
 
 # Load environment variables from backend/.env
 load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
+
+if not logging.getLogger().handlers:
+    logging.basicConfig(
+        level=getattr(logging, os.getenv("LOG_LEVEL", "INFO").upper(), logging.INFO),
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    )
 
 
 class SlidingWindowRateLimiter:
@@ -88,17 +95,23 @@ def create_app(ai_service: StudyAiService | None = None) -> Flask:
 
     @app.route("/health", methods=["GET"])
     def health():
+        status_messages = {
+            "unconfigured": "StudyMate 2.0 backend is running, but AI credentials are not configured.",
+            "configured_unverified": "StudyMate 2.0 backend is running. AI credentials are configured; live generation is not yet verified.",
+            "available": "StudyMate 2.0 backend is running and AI generation is verified.",
+            "degraded": "StudyMate 2.0 backend is running, but recent AI requests encountered an upstream issue.",
+        }
+        ai_status = service.ai_status
         return jsonify(
             {
                 "status": "ok",
                 "version": "2.0",
                 "ai_configured": service.is_configured,
+                "ai_verified": service.ai_verified,
+                "ai_status": ai_status,
+                "last_ai_error_category": service.last_error_category,
                 "model": service.model,
-                "message": (
-                    "StudyMate 2.0 backend is running and AI is ready."
-                    if service.is_configured
-                    else "StudyMate 2.0 backend is running, but GEMINI_API_KEY is not set."
-                ),
+                "message": status_messages.get(ai_status, "StudyMate 2.0 backend is running."),
             }
         )
 

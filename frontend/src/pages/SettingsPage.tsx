@@ -1,17 +1,20 @@
 import { useState } from "react";
 import {
+  Activity,
+  CheckCircle2,
   Download,
   Loader2,
   RefreshCw,
-  Server,
   Trash2,
+  WifiOff,
 } from "lucide-react";
 import { AppearanceStudio } from "../components/AppearanceStudio";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { useStudy } from "../context/StudyContext";
 import { useToast } from "../context/ToastContext";
-import { DEFAULT_PRODUCTION_API_URL, studyRepo } from "../storage/repository";
-import { downloadTextFile } from "../utils/format";
+import { studyRepo } from "../storage/repository";
+import { downloadTextFile, formatRelativeDate } from "../utils/format";
+import { getServiceStatusSummary } from "../utils/serviceStatus";
 
 export function SettingsPage() {
   const {
@@ -25,23 +28,21 @@ export function SettingsPage() {
   const { pushToast } = useToast();
 
   const [nameInput, setNameInput] = useState(settings.userName);
-  const [apiInput, setApiInput] = useState(settings.apiBaseUrl);
   const [confirmReset, setConfirmReset] = useState(false);
+
+  const serviceStatus = getServiceStatusSummary(backendStatus, checkingBackend);
 
   const handleSaveProfile = () => {
     updateSettings({ userName: nameInput.trim() || "Student" });
     pushToast({ title: "Profile updated", tone: "success" });
   };
 
-  const handleSaveBackend = async (urlToUse?: string) => {
-    const cleaned = (urlToUse ?? apiInput).trim().replace(/\/+$/, "");
-    if (!cleaned) return;
-    setApiInput(cleaned);
-    updateSettings({ apiBaseUrl: cleaned });
-    const status = await refreshBackendStatus(cleaned);
+  const handleRefreshStatus = async () => {
+    const status = await refreshBackendStatus();
     pushToast({
-      title: status.reachable ? "Backend connected" : "Backend unreachable",
-      description: status.message,
+      title: status.reachable
+        ? "All systems operational"
+        : "Some services are temporarily unavailable",
       tone: status.reachable ? "success" : "warning",
     });
   };
@@ -56,13 +57,20 @@ export function SettingsPage() {
     pushToast({ title: "Workspace exported", description: "Downloaded JSON backup.", tone: "success" });
   };
 
+  const StatusIcon =
+    serviceStatus.kind === "checking"
+      ? Loader2
+      : serviceStatus.kind === "operational"
+      ? CheckCircle2
+      : WifiOff;
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-6)", maxWidth: 980 }}>
       <div className="page-header">
         <div>
           <h1 className="page-title">Settings</h1>
           <p className="page-subtitle">
-            Customize appearance, accessibility, backend API connection, and local storage.
+            Customize appearance, accessibility, service status, and local storage.
           </p>
         </div>
       </div>
@@ -117,81 +125,90 @@ export function SettingsPage() {
         </label>
       </section>
 
-      {/* Backend Connection */}
-      <section className="surface-card" style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: 14 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+      {/* Service Status */}
+      <section
+        className="surface-card"
+        aria-labelledby="service-status-heading"
+        style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: 14 }}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+          }}
+        >
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Server size={17} style={{ color: "var(--accent-primary)" }} />
-            <h2 style={{ fontSize: "var(--text-md)", fontWeight: 600 }}>Backend API Connection</h2>
+            <Activity size={17} style={{ color: "var(--accent-primary)" }} aria-hidden="true" />
+            <h2 id="service-status-heading" style={{ fontSize: "var(--text-md)", fontWeight: 600 }}>
+              Service Status
+            </h2>
           </div>
-          <span
-            className={`pill ${
-              backendStatus?.reachable
-                ? backendStatus.version === "v2"
-                  ? "pill-success"
-                  : "pill-warning"
-                : "pill-danger"
-            }`}
-          >
-            {backendStatus?.reachable
-              ? backendStatus.version === "v2"
-                ? "StudyMate v2 Connected"
-                : "Render v1 Connected"
-              : "Disconnected"}
+
+          <span className={serviceStatus.pillClass} role="status" aria-live="polite">
+            <StatusIcon
+              size={13}
+              className={serviceStatus.kind === "checking" ? "spin" : undefined}
+              aria-hidden="true"
+            />
+            <span>{serviceStatus.label}</span>
           </span>
         </div>
 
-        <div style={{ fontSize: "var(--text-sm)", color: "var(--text-secondary)" }}>
-          {backendStatus?.message ?? "Checking backend availability..."}
-          {backendStatus?.model && (
-            <span style={{ marginLeft: 8, fontFamily: "var(--font-mono)", fontSize: "var(--text-xs)" }}>
-              Model: {backendStatus.model}
-            </span>
-          )}
-        </div>
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+            padding: "12px 14px",
+            borderRadius: "var(--radius-md)",
+            background: "var(--bg-subtle)",
+            border: "1px solid var(--border-subtle)",
+          }}
+        >
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0, flex: "1 1 260px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 9,
+                  height: 9,
+                  borderRadius: "50%",
+                  background: serviceStatus.dotColor,
+                  flexShrink: 0,
+                }}
+              />
+              <span style={{ fontSize: "var(--text-sm)", fontWeight: 500 }}>
+                {serviceStatus.label}
+              </span>
+            </div>
+            <p style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)", lineHeight: 1.5 }}>
+              {serviceStatus.description}
+            </p>
+            {backendStatus?.checkedAt && !checkingBackend && (
+              <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                Last checked {formatRelativeDate(backendStatus.checkedAt)}
+              </span>
+            )}
+          </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-          <input
-            aria-label="Backend API URL"
-            className="input"
-            style={{ flex: "1 1 280px", fontFamily: "var(--font-mono)", fontSize: "var(--text-xs)" }}
-            value={apiInput}
-            onChange={(e) => setApiInput(e.target.value)}
-            placeholder="https://studymate-05kf.onrender.com"
-          />
           <button
             type="button"
-            className="btn btn-primary"
-            onClick={() => void handleSaveBackend()}
+            className="btn btn-secondary btn-sm"
+            onClick={() => void handleRefreshStatus()}
             disabled={checkingBackend}
+            aria-label="Check service availability"
           >
-            {checkingBackend ? <Loader2 size={15} className="spin" /> : <RefreshCw size={15} />}
-            <span>Save & Test</span>
-          </button>
-        </div>
-
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            title={DEFAULT_PRODUCTION_API_URL}
-            onClick={() => void handleSaveBackend(DEFAULT_PRODUCTION_API_URL)}
-          >
-            Use Render Production
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => void handleSaveBackend("/api")}
-          >
-            Use Local Vite Proxy (/api)
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => void handleSaveBackend("http://127.0.0.1:5000")}
-          >
-            Use Local Flask (127.0.0.1:5000)
+            {checkingBackend ? (
+              <Loader2 size={14} className="spin" aria-hidden="true" />
+            ) : (
+              <RefreshCw size={14} aria-hidden="true" />
+            )}
+            <span>{checkingBackend ? "Checking..." : "Check Status"}</span>
           </button>
         </div>
       </section>

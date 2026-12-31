@@ -31,13 +31,13 @@ async function fetchWithTimeout(
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") {
       throw new ApiError(
-        "The request timed out. If the Render backend is waking up from sleep, please try again in a few seconds.",
+        "The request timed out while waiting for StudyMate AI services. Please try again in a few seconds.",
         408,
         "TIMEOUT"
       );
     }
     throw new ApiError(
-      "Could not reach the StudyMate backend. Check your connection or backend URL in Settings.",
+      "Unable to reach StudyMate AI services right now. Please check your internet connection and try again.",
       0,
       "NETWORK_ERROR"
     );
@@ -71,6 +71,8 @@ export async function checkBackendHealth(baseUrl: string): Promise<BackendCapabi
         status?: string;
         version?: string;
         ai_configured?: boolean;
+        ai_verified?: boolean;
+        ai_status?: "unconfigured" | "configured_unverified" | "available" | "degraded";
         model?: string;
         message?: string;
       }>(v2Resp);
@@ -78,6 +80,8 @@ export async function checkBackendHealth(baseUrl: string): Promise<BackendCapabi
         reachable: true,
         version: data.version === "2.0" ? "v2" : "v1",
         aiConfigured: typeof data.ai_configured === "boolean" ? data.ai_configured : null,
+        aiVerified: typeof data.ai_verified === "boolean" ? data.ai_verified : null,
+        aiStatus: data.ai_status ?? null,
         model: data.model ?? null,
         message: data.message ?? "StudyMate v2 backend is online.",
         checkedAt,
@@ -143,7 +147,7 @@ export async function extractPdfContent(baseUrl: string, file: File): Promise<Ex
 
   if (response.status === 404) {
     throw new ApiError(
-      "The connected backend does not expose /extract (v1 deployment detected). You can still generate summaries or connect a StudyMate 2.0 backend in Settings.",
+      "Full document extraction is temporarily unavailable on the connected service. You can still generate summaries from your PDF.",
       404,
       "V1_BACKEND"
     );
@@ -223,7 +227,7 @@ export async function askDocumentQuestion(
 
   if (response.status === 404) {
     throw new ApiError(
-      "Document Q&A requires the StudyMate 2.0 backend (/ask). Check your backend URL in Settings.",
+      "Document Q&A is temporarily unavailable on the connected service. Please try again after services finish updating.",
       404,
       "V1_BACKEND"
     );
@@ -255,7 +259,7 @@ export async function generateFlashcardsFromText(
 
   if (response.status === 404) {
     throw new ApiError(
-      "AI flashcard generation requires the StudyMate 2.0 backend (/generate-flashcards).",
+      "AI flashcard generation is temporarily unavailable on the connected service. You can still create flashcards manually.",
       404,
       "V1_BACKEND"
     );
@@ -286,7 +290,7 @@ export async function generateQuizFromText(
 
   if (response.status === 404) {
     throw new ApiError(
-      "AI quiz generation requires the StudyMate 2.0 backend (/generate-quiz).",
+      "AI quiz generation is temporarily unavailable on the connected service. You can still create quizzes manually.",
       404,
       "V1_BACKEND"
     );

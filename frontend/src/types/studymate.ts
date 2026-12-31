@@ -156,6 +156,8 @@ export interface BackendCapabilities {
   reachable: boolean;
   version: "v2" | "v1" | "unknown";
   aiConfigured: boolean | null;
+  aiVerified?: boolean | null;
+  aiStatus?: "unconfigured" | "configured_unverified" | "available" | "degraded" | null;
   model: string | null;
   message: string;
   checkedAt: string;

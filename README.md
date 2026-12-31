@@ -19,11 +19,11 @@ StudyMate 2.0 transforms PDF study notes into an interactive learning workspace 
 
 ## Architecture
 - **Frontend (`frontend/`):** React 19, TypeScript, Vite, Lucide icons, IndexedDB + `localStorage` repository abstraction.
-- **Backend (`backend/`):** Modular Flask API (`app.py`, `services/pdf_service.py`, `services/ai_service.py`), `pypdf`, `google-genai` (`gemini-2.5-flash`), `gunicorn`, CORS, file validation (15 MB max), and per-IP sliding-window rate limiting.
+- **Backend (`backend/`):** Modular Flask API (`app.py`, `services/pdf_service.py`, `services/ai_service.py`), `pypdf`, `google-genai` (`gemini-3.5-flash-lite`), `gunicorn`, CORS, file validation (15 MB max), and per-IP sliding-window rate limiting.
 
 ### Backend API Endpoints
 - `GET /` — Legacy health endpoint (v1 compatible)
-- `GET /health` — Service status, version (`2.0`), AI configuration state, and active Gemini model
+- `GET /health` — Lightweight service status, version (`2.0`), AI configuration vs. verified availability state, and active Gemini model
 - `POST /extract` — Validates and extracts PDF text & page metadata
 - `POST /summarize` — Generates structured 5-part study summaries (accepts PDF upload or JSON text; preserves v1 `summary` key)
 - `POST /ask` — Grounded document Q&A, concept explanation, and revision material
@@ -73,7 +73,7 @@ npm test
 - Start Command: `gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120` (also defined in `backend/Procfile`)
 - Environment Variables:
   - `GEMINI_API_KEY` (required)
-  - `GEMINI_MODEL=gemini-2.5-flash` (optional)
+  - `GEMINI_MODEL=gemini-3.5-flash-lite` (optional)
   - `CORS_ORIGINS=https://<your-vercel-domain>.vercel.app,http://localhost:5173` (recommended)
 
 ### Frontend on Vercel

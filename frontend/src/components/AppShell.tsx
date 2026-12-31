@@ -21,6 +21,7 @@ import {
 import { useStudy } from "../context/StudyContext";
 import { getPaletteById } from "../theme/palettes";
 import type { NavRoute } from "../types/studymate";
+import { getServiceStatusSummary } from "../utils/serviceStatus";
 import { CommandSearchModal } from "./CommandSearchModal";
 
 interface NavItemDef {
@@ -39,6 +40,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     updateSettings,
     toggleTheme,
     backendStatus,
+    checkingBackend,
     documents,
     notes,
     cards,
@@ -46,6 +48,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     revisionItems,
     quizAttempts,
   } = useStudy();
+
+  const serviceStatus = getServiceStatusSummary(backendStatus, checkingBackend);
 
   const activePalette = getPaletteById(settings.palette);
   const modeDisplayLabel =
@@ -253,27 +257,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               className="btn btn-ghost btn-sm"
               onClick={() => setActiveRoute("settings")}
-              title={backendStatus?.message || "Check backend connection"}
+              aria-label={`Service status: ${serviceStatus.label}`}
+              title={serviceStatus.label}
             >
               <span
+                aria-hidden="true"
                 style={{
                   width: 8,
                   height: 8,
                   borderRadius: "50%",
-                  background: backendStatus?.reachable
-                    ? backendStatus.version === "v2"
-                      ? "var(--status-success)"
-                      : "var(--status-warning)"
-                    : "var(--status-danger)",
+                  background: serviceStatus.dotColor,
                 }}
               />
-              <span className="desktop-only">
-                {backendStatus?.reachable
-                  ? backendStatus.version === "v2"
-                    ? "AI Ready (v2)"
-                    : "Render v1 Connected"
-                  : "Backend Offline"}
-              </span>
+              <span className="desktop-only">{serviceStatus.shortLabel}</span>
             </button>
 
             <button

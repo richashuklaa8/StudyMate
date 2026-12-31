@@ -77,6 +77,7 @@ class LocalWorkspaceRepository {
         ...DEFAULT_SETTINGS,
         ...(parsed as Partial<UserSettings>),
         ...migratedAppearance,
+        apiBaseUrl: DEFAULT_SETTINGS.apiBaseUrl,
       };
     } catch {
       return { ...DEFAULT_SETTINGS };
@@ -85,7 +86,8 @@ class LocalWorkspaceRepository {
 
   saveSettings(settings: UserSettings): void {
     try {
-      window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      const { apiBaseUrl: _envUrl, ...persisted } = settings;
+      window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(persisted));
     } catch {
       // Ignore storage quota errors in restricted browsers
     }
